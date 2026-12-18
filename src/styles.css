@@ -475,7 +475,7 @@ th select { min-width: 115px; min-height: 36px; font-size: 14px; }
 .seasonal-palette-toggle input[type="checkbox"] { appearance: none; margin: 0; border: 2px solid #666; border-radius: 4px; background: #fff; cursor: pointer; }
 .seasonal-palette-toggle input[type="checkbox"]:checked { border-color: var(--brand); background: var(--brand-pale); }
 .seasonal-palette-toggle input[type="checkbox"]:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.seasonal-palette-toggle > svg { position: absolute; top: 50%; left: 8px; display: none; width: 24px; height: 24px; transform: translateY(-50%); fill: none; stroke: var(--brand); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.seasonal-palette-toggle > svg { position: absolute; top: 50%; left: 8px; display: none; width: 44px; height: 44px; transform: translateY(-50%); fill: none; stroke: var(--brand); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .seasonal-palette-toggle input[type="checkbox"]:checked + svg { display: block; }
 .seasonal-palette-toggle input[type="checkbox"] { flex: 0 0 24px; width: 24px; height: 24px; min-height: 24px; }
 .empty { color: #555; text-align: center; margin-top: 30px; }
@@ -660,7 +660,7 @@ html.cn80-viewport #root { height: 100%; overflow: hidden; background: #fff; col
 .app-honeywell input:not([type="checkbox"]):not([type="hidden"]),
 .app-honeywell select { min-height: 48px; font-size: 16px; }
 .app-honeywell input[type="checkbox"] { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; }
-.app-honeywell .seasonal-palette-toggle input[type="checkbox"] { flex: 0 0 32px; width: 32px; height: 32px; min-height: 32px; }
+.app-honeywell .seasonal-palette-toggle input[type="checkbox"] { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; }
 .app-honeywell .coil-action-icon,
 .app-honeywell .wagon-loading-card .order-controls button:not(.link) { width: 48px; min-width: 48px; min-height: 48px; }
 .app-honeywell nav button small,
