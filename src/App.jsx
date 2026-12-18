@@ -5045,7 +5045,7 @@ export default function App() {
                         aria-activedescendant={showCoilSuggestions && activeSuggestionIndex >= 0
                           ? `coil-option-${w.num}-${activeSuggestionIndex}`
                           : undefined}
-                        placeholder="Rechercher une bobine"
+                        placeholder={historyQrEnabled ? 'Scanner une bobine' : 'Rechercher une bobine'}
                         value={coilSearch[w.num] || ''}
                         onFocus={() => setCoilSearchFocused(current => ({ ...current, [w.num]: true }))}
                         onBlur={() => window.setTimeout(() => {
