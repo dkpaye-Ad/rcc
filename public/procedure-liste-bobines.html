@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Créer une liste de bobines — Niveau intermédiaire</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #fff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --green: #16a34a;
+      --amber: #d97706;
+      --warning-bg: #fffbeb;
+      --warning-border: #f59e0b;
+      --info-bg: #eff6ff;
+      --info-border: #3b82f6;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      padding: 2rem 1rem;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .container { max-width: 820px; margin: 0 auto; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      padding: 2rem;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #1e293b, #334155);
+      color: #fff;
+      box-shadow: 0 10px 25px -5px #0000001a;
+    }
+    header h1 { font-size: 1.65rem; }
+    header p { margin-top: .25rem; color: #cbd5e1; }
+    .badge-level {
+      padding: .35rem .9rem;
+      border-radius: 999px;
+      background: #fbbf24;
+      color: #451a03;
+      font-size: .85rem;
+      font-weight: 800;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+    .step-card {
+      margin-bottom: 1.5rem;
+      padding: 1.5rem 1.75rem;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--card);
+      box-shadow: 0 4px 6px -1px #0000000a;
+      transition: box-shadow .15s ease;
+    }
+    .step-card:hover { box-shadow: 0 10px 15px -3px #00000012; }
+    .step-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+    .step-number {
+      display: flex;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 38px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: var(--amber);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+    .step-title { color: #0f172a; font-size: 1.25rem; }
+    .checklist { display: flex; flex-direction: column; gap: .75rem; list-style: none; }
+    .checklist li { display: flex; align-items: flex-start; gap: .75rem; }
+    .checklist input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 20px;
+      margin-top: 3px;
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+    .checklist label { flex: 1; cursor: pointer; }
+    .checklist input[type="checkbox"]:checked + label { color: var(--muted); text-decoration: line-through; }
+    .ui-btn, .ui-select, .ui-check-green {
+      display: inline-block;
+      padding: .15rem .6rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: #1e293b;
+      font-size: .9rem;
+      font-weight: 600;
+    }
+    .ui-btn-blue { border: 0; background: var(--primary); color: #fff; font-weight: 800; }
+    .ui-btn-login { background: #c2185b; border-color: #c2185b; color: #fff; }
+    .ui-btn-green-static, .ui-btn-green-pulse { border: 0; background: var(--green); color: #fff; }
+    .ui-btn-green-pulse { animation: pulse-green 1.8s infinite; }
+    .ui-add-icon {
+      display: inline-grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      vertical-align: middle;
+      border: 1px solid #1565c0;
+      border-radius: 6px;
+      background: #dbeafe;
+      color: #1565c0;
+    }
+    .ui-add-icon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .ui-create-list {
+      display: inline-flex;
+      align-items: center;
+      gap: .35rem;
+      padding: .2rem .55rem;
+      border: 1px solid var(--green);
+      border-radius: 6px;
+      background: #fff;
+      color: #1b8a2f;
+      font-weight: 700;
+    }
+    .ui-create-list svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .ui-select { background: #f8fafc; color: #0f172a; }
+    .ui-check-green { padding: .1rem .5rem; border-color: #86efac; border-radius: 5px; background: #dcfce7; color: #15803d; font-size: .85rem; font-weight: 700; }
+    @keyframes pulse-green {
+      0% { box-shadow: 0 0 0 0 #16a34a99; }
+      70% { box-shadow: 0 0 0 8px #16a34a00; }
+      100% { box-shadow: 0 0 0 0 #16a34a00; }
+    }
+    .credentials-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: .75rem;
+      margin-bottom: .85rem;
+      padding: 1rem;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+    .cred-item span { display: block; color: var(--muted); font-size: .8rem; font-weight: 600; text-transform: uppercase; }
+    .cred-item code { padding: .15rem .5rem; border-radius: 5px; background: #e2e8f0; color: #0f172a; font-size: 1.05rem; font-weight: 700; }
+    .callout {
+      display: flex;
+      align-items: flex-start;
+      gap: .65rem;
+      margin-bottom: .9rem;
+      padding: .75rem 1rem;
+      border-radius: 8px;
+      font-size: .95rem;
+    }
+    .callout-info { border-left: 4px solid var(--info-border); background: var(--info-bg); color: #1e40af; }
+    .mapping-flow { display: inline-flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+    .arrow { color: var(--muted); font-weight: 700; }
+    footer {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      border: 1px solid #a7f3d0;
+      border-radius: 14px;
+      background: #ecfdf5;
+      color: #065f46;
+      font-size: 1.1rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    footer a { display: inline-block; margin-bottom: .75rem; color: #065f46; }
+    @media (max-width: 520px) {
+      body { padding: 1rem .75rem; }
+      header, .step-card { padding: 1.25rem; }
+      header h1 { font-size: 1.45rem; }
+    }
+    @media print {
+      body { padding: 0; background: #fff; }
+      .step-card { break-inside: avoid; box-shadow: none; }
+      .ui-btn-green-pulse { animation: none; }
+      footer a { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div>
+        <h1>Créer une liste de bobines</h1>
+        <p>Importation depuis un fichier Excel</p>
+      </div>
+      <span class="badge-level">Niveau intermédiaire</span>
+    </header>
+
+    <section class="step-card">
+      <div class="step-header"><span class="step-number">1</span><h2 class="step-title">Connexion</h2></div>
+      <div class="credentials-box">
+        <div class="cred-item"><span>Identifiant</span><code>test</code></div>
+        <div class="cred-item"><span>Mot de passe</span><code>bob</code></div>
+      </div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s1"><label for="s1">Saisissez les identifiants puis cliquez sur <span class="ui-btn ui-btn-login">Connexion</span>.</label></li>
+      </ul>
+    </section>
+
+    <section class="step-card">
+      <div class="step-header"><span class="step-number">2</span><h2 class="step-title">Créer la liste de bobines</h2></div>
+      <div class="callout callout-info"><span>ℹ️</span><div>À effectuer uniquement si la liste de bobines <strong>WINWIN</strong> n’est pas déjà présente pour le chargement.</div></div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s2-1"><label for="s2-1">Cliquez sur l’icône <span class="ui-add-icon" aria-label="Ajouter une liste"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" /></svg></span> dans le cadre <strong>« Aucune liste utilisée »</strong>.</label></li>
+        <li><input type="checkbox" id="s2-2"><label for="s2-2"><strong>Nom du bateau d’origine :</strong> saisissez <code>winwin</code>.</label></li>
+        <li><input type="checkbox" id="s2-3"><label for="s2-3"><strong>Alias :</strong> laissez le champ vide.</label></li>
+        <li><input type="checkbox" id="s2-4"><label for="s2-4">Cliquez sur le bouton <span class="ui-create-list"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 4 4L19 6" /></svg>Créer la liste</span>.</label></li>
+      </ul>
+    </section>
+
+    <section class="step-card">
+      <div class="step-header"><span class="step-number">3</span><h2 class="step-title">Choisir le fichier Excel</h2></div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s3-1"><label for="s3-1">Cliquez sur <span class="ui-btn ui-btn-green-pulse">Importer</span> (bouton vert clignotant).</label></li>
+        <li><input type="checkbox" id="s3-2"><label for="s3-2">Sélectionnez et ouvrez votre fichier Excel.</label></li>
+      </ul>
+    </section>
+
+    <section class="step-card">
+      <div class="step-header"><span class="step-number">4</span><h2 class="step-title">Choisir la feuille et les lignes</h2></div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s4-1"><label for="s4-1">Sélectionnez la <strong>feuille</strong> souhaitée dans le classeur.</label></li>
+        <li><input type="checkbox" id="s4-2"><label for="s4-2">Décochez les lignes inutiles (celles qui sont actuellement <span class="ui-check-green">☑ cochées en vert</span>).</label></li>
+      </ul>
+    </section>
+
+    <section class="step-card">
+      <div class="step-header"><span class="step-number">5</span><h2 class="step-title">Associer la colonne de référence</h2></div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s5-1"><label for="s5-1">Repérez la colonne contenant le <strong>numéro ou la référence</strong> de la bobine.</label></li>
+        <li>
+          <input type="checkbox" id="s5-2">
+          <label for="s5-2">Dans l’en-tête de cette colonne, associez le champ :
+            <span class="mapping-flow"><span class="ui-select">Aucun</span><span class="arrow">→</span><span class="ui-select">Référence</span></span>.
+          </label>
+        </li>
+      </ul>
+    </section>
+
+    <section class="step-card">
+      <div class="step-header"><span class="step-number">6</span><h2 class="step-title">Associer la colonne du poids</h2></div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s6-1"><label for="s6-1">Repérez la colonne contenant le poids des bobines, en tonnes ou en kilos.</label></li>
+        <li>
+          <input type="checkbox" id="s6-2">
+          <label for="s6-2">Dans l’en-tête de cette colonne, associez le champ :
+            <span class="mapping-flow"><span class="ui-select">Aucun</span><span class="arrow">→</span><span class="ui-select">Poids</span></span>.
+          </label>
+        </li>
+      </ul>
+    </section>
+
+    <section class="step-card">
+      <div class="step-header"><span class="step-number">7</span><h2 class="step-title">Associer les autres colonnes (facultatif)</h2></div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s7-1"><label for="s7-1">Si nécessaire, repérez les colonnes <strong>Lot</strong> ou <strong>Largeur</strong>.</label></li>
+        <li><input type="checkbox" id="s7-2"><label for="s7-2">Pour chaque colonne, choisissez <span class="ui-select">Aucun</span>, puis le champ correspondant.</label></li>
+      </ul>
+    </section>
+
+    <section class="step-card">
+      <div class="step-header"><span class="step-number">8</span><h2 class="step-title">Vérifier la préparation</h2></div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s8"><label for="s8">Cliquez sur <span class="ui-btn ui-btn-green-static">Vérifié</span> pour contrôler les données retenues.</label></li>
+      </ul>
+    </section>
+
+    <section class="step-card">
+      <div class="step-header"><span class="step-number">9</span><h2 class="step-title">Accepter la préparation</h2></div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s9"><label for="s9">Cliquez sur <span class="ui-btn ui-btn-green-static">Accepter la préparation</span>.</label></li>
+      </ul>
+    </section>
+
+    <section class="step-card">
+      <div class="step-header"><span class="step-number">10</span><h2 class="step-title">Charger la rame</h2></div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s10"><label for="s10">Votre liste est créée et sélectionnée. Vous pouvez charger votre rame : le bouton <span class="ui-btn ui-btn-green-pulse">Chargement</span> clignote en vert. Si aucune rame n’est sélectionnée, <strong>Rame 1</strong> est choisie par défaut lorsqu’elle est disponible.</label></li>
+      </ul>
+    </section>
+
+    <footer>
+      <a href="./" data-return-home>Retour à l’accueil</a><br>
+      ✅ Liste prête et sélectionnée — Bonne journée !
+    </footer>
+  </main>
+  <script src="./notice-navigation.js" defer></script>
+</body>
+</html>

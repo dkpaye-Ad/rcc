@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist.backup-*/
+data/
+deballage-test/
+contrisson-prod-dist.tar.gz
+donnees-test-chargement.md
+README.txt
+
+.env
+.env.*
+!.env.example
+
+.DS_Store
+*.log
+npm-debug.log*

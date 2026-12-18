@@ -1,0 +1,26 @@
+{
+  "id": "/contrisson/",
+  "name": "Relevage Coils Contrisson",
+  "short_name": "Contrisson",
+  "description": "Gestion des wagons et du chargement à Contrisson",
+  "start_url": "/contrisson/",
+  "scope": "/contrisson/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#123b55",
+  "theme_color": "#123b55",
+  "icons": [
+    {
+      "src": "/contrisson/icons/contrisson-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/contrisson/icons/contrisson-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

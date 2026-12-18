@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Procédure de chargement — Niveau débutant</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #fff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --green: #16a34a;
+      --pink: #ec4899;
+      --warning-bg: #fffbeb;
+      --warning-border: #f59e0b;
+      --info-bg: #eff6ff;
+      --info-border: #3b82f6;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      padding: 2rem 1rem;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .container { max-width: 820px; margin: 0 auto; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      padding: 2rem;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #1e293b, #334155);
+      color: #fff;
+      box-shadow: 0 10px 25px -5px #0000001a;
+    }
+    header h1 { font-size: 1.75rem; }
+    header p { margin-top: .25rem; color: #cbd5e1; }
+    .badge {
+      padding: .35rem .9rem;
+      border-radius: 999px;
+      background: #38bdf8;
+      color: #0f172a;
+      font-size: .85rem;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+    .step {
+      position: relative;
+      margin-bottom: 1.5rem;
+      padding: 1.5rem 1.75rem;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--card);
+      box-shadow: 0 4px 6px -1px #0000000a;
+    }
+    .step-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+    .step-number {
+      display: flex;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 38px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+    .step-title { color: #0f172a; font-size: 1.25rem; }
+    .checklist { display: flex; flex-direction: column; gap: .75rem; list-style: none; }
+    .checklist li { display: flex; align-items: flex-start; gap: .75rem; }
+    .checklist input { width: 20px; height: 20px; flex: 0 0 20px; margin-top: 3px; accent-color: var(--primary); }
+    .checklist input:checked + label { color: var(--muted); text-decoration: line-through; }
+    .ui-btn {
+      display: inline-block;
+      padding: .15rem .6rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: #1e293b;
+      font-size: .9rem;
+      font-weight: 600;
+    }
+    .ui-green { border: 0; background: var(--green); color: #fff; animation: pulse 1.8s infinite; }
+    .ui-pink { border-color: #f472b6; background: #fce7f3; color: #be185d; }
+    .ui-primary { border: 0; background: var(--primary); color: #fff; }
+    .ui-purple { border: 0; background: #7b1fa2; color: #fff; }
+    .ui-login { border: 0; background: #c2185b; color: #fff; }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 #16a34a99; }
+      70% { box-shadow: 0 0 0 8px #16a34a00; }
+      100% { box-shadow: 0 0 0 0 #16a34a00; }
+    }
+    .credentials {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: .75rem;
+      margin-bottom: .85rem;
+      padding: 1rem;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+    .credential span { display: block; color: var(--muted); font-size: .8rem; font-weight: 600; text-transform: uppercase; }
+    .credential code { font-size: 1.05rem; font-weight: 700; }
+    .callout {
+      display: flex;
+      align-items: flex-start;
+      gap: .65rem;
+      margin-top: 1rem;
+      padding: .85rem 1rem;
+      border-left: 4px solid var(--info-border);
+      border-radius: 8px;
+      background: var(--info-bg);
+      color: #1e40af;
+    }
+    .warning { border-color: var(--warning-border); background: var(--warning-bg); color: #92400e; }
+    footer {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      border: 1px solid #a7f3d0;
+      border-radius: 14px;
+      background: #ecfdf5;
+      color: #065f46;
+      font-size: 1.1rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    footer a { display: inline-block; margin-bottom: .75rem; color: #065f46; }
+    @media (max-width: 520px) {
+      body { padding: 1rem .75rem; }
+      header, .step { padding: 1.25rem; }
+      header h1 { font-size: 1.45rem; }
+    }
+    @media print {
+      body { padding: 0; background: #fff; }
+      .step { break-inside: avoid; box-shadow: none; }
+      .ui-green { animation: none; }
+      footer a { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div>
+        <h1>Procédure de chargement</h1>
+        <p>Guide pas-à-pas d’utilisation du logiciel</p>
+      </div>
+      <span class="badge">Niveau débutant</span>
+    </header>
+
+    <section class="step">
+      <div class="step-header"><span class="step-number">1</span><h2 class="step-title">Connexion</h2></div>
+      <div class="credentials">
+        <div class="credential"><span>Identifiant</span><code>test</code></div>
+        <div class="credential"><span>Mot de passe</span><code>bob</code></div>
+      </div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s1"><label for="s1">Saisissez vos identifiants, puis cliquez sur <span class="ui-btn ui-login">Connexion</span>.</label></li>
+      </ul>
+    </section>
+
+    <section class="step">
+      <div class="step-header"><span class="step-number">2</span><h2 class="step-title">Choisir la liste de bobines</h2></div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s2"><label for="s2">Cochez l’option <span class="ui-btn">☑ Pour le chargement MVORIENT-1</span>.</label></li>
+      </ul>
+    </section>
+
+    <section class="step">
+      <div class="step-header"><span class="step-number">3</span><h2 class="step-title">Ajouter un wagon</h2></div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s3-1"><label for="s3-1">Cliquez sur <span class="ui-btn ui-green">Chargement</span> (bouton vert clignotant).</label></li>
+        <li><input type="checkbox" id="s3-2"><label for="s3-2">Si aucune rame n’est sélectionnée, <span class="ui-btn ui-pink">Rame 1</span> est choisie par défaut lorsqu’elle est disponible ; sinon, sélectionnez la rame souhaitée.</label></li>
+        <li><input type="checkbox" id="s3-3"><label for="s3-3">Cliquez sur <span class="ui-btn">Ajouter wagon</span>.</label></li>
+      </ul>
+    </section>
+
+    <section class="step">
+      <div class="step-header"><span class="step-number">4</span><h2 class="step-title">Renseigner les informations du wagon</h2></div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s4-1"><label for="s4-1">Entrez le <strong>numéro du wagon</strong>.</label></li>
+        <li><input type="checkbox" id="s4-2"><label for="s4-2">Après validation du numéro, le champ <strong>tare</strong> apparaît. Saisissez entre <strong>16 et 24 t</strong> (ou <strong>16 000 à 24 000 kg</strong>).</label></li>
+        <li><input type="checkbox" id="s4-3"><label for="s4-3">Une tare valide fait apparaître le champ <strong>maxi</strong> : saisissez la charge utile D4, sans dépasser <strong>80 t</strong> (<strong>80 000 kg</strong>).</label></li>
+        <li><input type="checkbox" id="s4-4"><label for="s4-4">Les champs <strong>tare</strong> et <strong>maxi</strong> acceptent au maximum <strong>5 caractères</strong>.</label></li>
+        <li><input type="checkbox" id="s4-5"><label for="s4-5">Cliquez sur <span class="ui-btn ui-primary">Valider wagon</span>.</label></li>
+      </ul>
+      <div class="callout"><span>💡</span><div><strong>Astuce :</strong> Vous pouvez renseigner tous vos wagons à cette étape, ou passer directement au chargement des bobines à l’étape 5.</div></div>
+    </section>
+
+    <section class="step">
+      <div class="step-header"><span class="step-number">5</span><h2 class="step-title">Charger des bobines</h2></div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s5-1"><label for="s5-1">Entrez le numéro de la <strong>1<sup>re</sup> bobine</strong> dans <span class="ui-btn">Rechercher une bobine</span>, puis cliquez sur <span class="ui-btn">Ajouter</span>.</label></li>
+        <li><input type="checkbox" id="s5-2"><label for="s5-2">Entrez le numéro de la <strong>2<sup>e</sup> bobine</strong> dans <span class="ui-btn">Rechercher une bobine</span>, puis cliquez sur <span class="ui-btn">Ajouter</span>.</label></li>
+        <li><input type="checkbox" id="s5-3"><label for="s5-3">Continuez de la même façon pour les autres bobines.</label></li>
+      </ul>
+      <div class="callout"><span>💡</span><div><strong>Astuce :</strong> Cliquez sur l’icône stylo bleue du wagon pour modifier ses informations.</div></div>
+      <div class="callout warning"><span>⚠️</span><div>Une bobine déjà chargée apparaît en rouge gras. Le bouton rouge <strong>Forcer</strong> ouvre une confirmation : choisissez <strong>Oui</strong> pour la déplacer ou <strong>Non</strong> pour annuler.</div></div>
+      <div class="callout warning"><span>⚠️</span><div>Si le poids est trop important pour le wagon, la bobine ne peut pas être chargée.</div></div>
+    </section>
+
+    <section class="step">
+      <div class="step-header"><span class="step-number">6</span><h2 class="step-title">Ajouter ou renseigner les wagons</h2></div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s6-1"><label for="s6-1">Pour ajouter un wagon, cliquez sur <span class="ui-btn">Ajouter wagon</span> et revenez à l’étape 4.</label></li>
+        <li><input type="checkbox" id="s6-2"><label for="s6-2">Vous pouvez aussi continuer à charger les wagons déjà créés, comme à l’étape 5.</label></li>
+      </ul>
+    </section>
+
+    <section class="step">
+      <div class="step-header"><span class="step-number">7</span><h2 class="step-title">Terminer le chargement</h2></div>
+      <ul class="checklist">
+        <li><input type="checkbox" id="s7"><label for="s7">Une fois le chargement terminé, cliquez sur <span class="ui-btn ui-purple">Clôturer la rame</span>.</label></li>
+        <li><input type="checkbox" id="s7-2"><label for="s7-2">Les noms des rames actives sont uniques. Si une rame restaurée a un nom déjà pris, elle reçoit le suffixe <strong>RESTAUREE</strong>.</label></li>
+      </ul>
+    </section>
+
+    <footer>
+      <a href="./" data-return-home>Retour à l’accueil</a><br>
+      Bonne journée !
+    </footer>
+  </main>
+  <script src="./notice-navigation.js" defer></script>
+</body>
+</html>
