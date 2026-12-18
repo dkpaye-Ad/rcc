@@ -1,9 +1,80 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as XLSX from 'xlsx'
 import QRCode from 'qrcode'
-import PdfWorker from 'pdfjs-dist/build/pdf.worker.mjs?worker'
-import { validate, checkDigit, fmt, clean, isLoadableWagon, isLoadableWagonType, LOADABLE_WAGON_ERROR } from './uic.js'
+import { validate, checkDigit, fmt, clean, isLoadableWagon, LOADABLE_WAGON_ERROR } from './uic.js'
 import { findQrCoilMatches } from './qr-coil-search.js'
+import WagonInput from './WagonInput.jsx'
+import {
+  EMPTY_ADMIN_VISUAL_CLEARS,
+  COILS_PER_PAGE,
+  NEW_COIL_LIST,
+  CLAIMED_DESSERTE_TAB_KEY,
+  readAdminVisualClears,
+  coilCollator,
+  normalizeCoilReference,
+  newCoilListId,
+  newRameId,
+  nextRameName,
+  normalizeListText,
+  isRameOne,
+  isUserGeneratedRame,
+  isUsedDesserte,
+  isDesserteRame,
+  uniqueActiveDesserteNames,
+  coilLotBase,
+  normalizeNewListName,
+  initialActiveRameId,
+  reorderSelectedWagons,
+  captureRameSnapshot,
+  rameHasWagons,
+  rameLoadingStats,
+  emptyActiveRames,
+  removeEmptyActiveRames,
+  restoreRameSnapshot,
+  COIL_FIELDS,
+  r3,
+  toNum,
+  normalizeTonneInput,
+  formatTonneInput,
+  inputTonnesForFeedback,
+  focusAfterFiveDigits,
+  toTareTonnes,
+  parseTareInput,
+  tareInputTonnesForFeedback,
+  toLoadTonnes,
+  parseLoadInput,
+  loadInputTonnesForFeedback,
+  toTonnes,
+  headersFor,
+  compareValues,
+  hasCell,
+  formatLoadedAt,
+  rameRestoreExpiresAt,
+  previewRowsFromCsv,
+  WAGON_IMPORT_FIELDS,
+  inferWagonImportFields,
+  readPdfWagonRows,
+  readRows
+} from './app-data.js'
+import DeviceModeDialog, { DEVICE_MODES } from './DeviceModeDialog.jsx'
+import {
+  CloseRameIcon,
+  ClosedEyeIcon,
+  CoilListIcon,
+  DeviceModeIcon,
+  ForkliftIcon,
+  HistoryScrollIcon,
+  InstallIcon,
+  LocomotiveIcon,
+  LogoutIcon,
+  NewRameIcon,
+  PencilIcon,
+  SaveIcon,
+  SavedIcon,
+  SeasonalPaletteIcon,
+  StationIcon,
+  TrashIcon
+} from './AppIcons.jsx'
 
 const API_BASE = `${import.meta.env.BASE_URL}api`
 const DEPLOYMENT_TIMESTAMP = __DEPLOYMENT_TIMESTAMP__
@@ -18,8 +89,6 @@ const readAdminUsersResponse = async response => {
   if (!response.ok) throw new Error(result?.error || `Requête impossible (${response.status}).`)
   return result
 }
-const MAX = 70
-const MAX_WAGON_LOAD = 80
 const WAGON_INACTIVITY_MS = 5 * 60 * 1000
 const SESSION_IDLE_TIMEOUT_MS = 5 * 60 * 1000
 const SESSION_ACTIVITY_THROTTLE_MS = 60 * 1000
@@ -32,7 +101,6 @@ const weatherEffectForCode = code => SNOW_WEATHER_CODES.has(code)
     ? 'rain'
     : null
 const RAME_CONTROLS_INACTIVITY_MS = 60000
-const RAME_RESTORE_DELAY_MS = 24 * 60 * 60 * 1000
 const DEVICE_MODE_STORAGE_KEY = 'contrisson-device-mode'
 const HONEYWELL_SEASONAL_PALETTE_STORAGE_KEY = 'contrisson-honeywell-seasonal-palette'
 const SMARTPHONE_TYPOGRAPHY_STORAGE_KEY = 'contrisson-smartphone-typography'
@@ -45,7 +113,6 @@ const SMARTPHONE_FONT_WEIGHT_STEP = 100
 const DEFAULT_SMARTPHONE_TYPOGRAPHY = { fontSize: 20, fontWeight: 600 }
 const USED_COIL_LIST_IDS_STORAGE_KEY = 'contrisson-used-coil-list-ids'
 const PENDING_STATE_STORAGE_KEY = 'contrisson-pending-state'
-const ADMIN_VISUAL_CLEAR_STORAGE_KEY = 'contrisson-admin-visual-clears'
 const migrateLocalStorageKey = (legacyKey, currentKey) => {
   try {
     const legacyValue = window.localStorage.getItem(legacyKey)
@@ -59,46 +126,7 @@ const migrateLocalStorageKey = (legacyKey, currentKey) => {
   }
 }
 migrateLocalStorageKey('wagons-bobines-admin-visual-clears', ADMIN_VISUAL_CLEAR_STORAGE_KEY)
-const DEVICE_MODES = [
-  { value: 'honeywell', label: 'Honeywell CN80' },
-  { value: 'smartphone', label: 'Smartphone' },
-  { value: 'tablet', label: 'Tablette' },
-  { value: '3310', label: '3310' }
-]
 const isHoneywellTerminal = () => /honeywell|cn80/i.test(window.navigator.userAgent || '')
-const DeviceModeIcon = ({ device }) => device === 'honeywell'
-  ? (
-    <img
-      className="device-mode-image device-mode-image-honeywell"
-      src={`${import.meta.env.BASE_URL}icons/honeywell-scanner.png`}
-      alt=""
-      aria-hidden="true"
-    />
-  )
-  : device === 'smartphone'
-    ? (
-      <img
-        className="device-mode-image device-mode-image-smartphone"
-        src={`${import.meta.env.BASE_URL}icons/smartphone.png`}
-        alt=""
-        aria-hidden="true"
-      />
-    )
-    : device === 'tablet'
-      ? (
-      <svg className="device-mode-tablet" viewBox="0 0 32 18" aria-hidden="true" focusable="false">
-        <rect x="1" y=".5" width="30" height="17" rx="2" />
-        <path d="M3 2h26v14.625H3z" />
-      </svg>
-    )
-      : (
-      <img
-        className="device-mode-image"
-        src={`${import.meta.env.BASE_URL}icons/computer.png`}
-        alt=""
-        aria-hidden="true"
-      />
-      )
 const readDeviceMode = () => {
   if (isHoneywellTerminal()) return 'honeywell'
   try {
@@ -154,748 +182,6 @@ const seasonForDate = date => {
   if (month >= 8 && month <= 10) return 'autumn'
   return 'winter'
 }
-const DeviceModeDialog = ({ deviceMode, onChange, onConfirm, error }) => (
-  <div className="warning-modal-backdrop device-mode-backdrop">
-    <section
-      className="warning-modal device-mode-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="device-mode-title"
-    >
-      <h2 id="device-mode-title">Choisir l’appareil</h2>
-      <div className="device-mode-options" role="group" aria-label="Type d’appareil">
-        {DEVICE_MODES.map(mode => (
-          <button
-            key={mode.value}
-            autoFocus={deviceMode === mode.value}
-            type="button"
-            className={`device-mode-choice-${mode.value}${deviceMode === mode.value ? ' primary' : ''}`}
-            aria-label={mode.label}
-            aria-pressed={deviceMode === mode.value}
-            title={mode.label}
-            onClick={() => onChange(mode.value)}
-          >
-            <DeviceModeIcon device={mode.value} />
-          </button>
-        ))}
-      </div>
-      {error && <p className="warning-modal-note" role="alert">{error}</p>}
-      <div className="warning-modal-actions">
-        <button className={`primary device-mode-continue-${deviceMode}`} type="button" onClick={onConfirm}>Continuer</button>
-      </div>
-    </section>
-  </div>
-)
-const EMPTY_ADMIN_VISUAL_CLEARS = { historyClearedAt: null, wagons: false, lists: false }
-const COILS_PER_PAGE = 50
-const NEW_COIL_LIST = '__new_coil_list__'
-const CLAIMED_DESSERTE_TAB_KEY = 'contrisson-open-claimed-desserte'
-const readAdminVisualClears = () => {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(ADMIN_VISUAL_CLEAR_STORAGE_KEY) || '{}')
-    const hasHistoryClearedAt = typeof saved.historyClearedAt === 'number'
-      && Number.isFinite(saved.historyClearedAt)
-    return {
-      historyClearedAt: hasHistoryClearedAt ? saved.historyClearedAt : null,
-      wagons: saved.wagons === true,
-      lists: saved.lists === true,
-      migrateLegacyHistoryClear: saved.history === true && !hasHistoryClearedAt
-    }
-  } catch {
-    return { ...EMPTY_ADMIN_VISUAL_CLEARS, migrateLegacyHistoryClear: false }
-  }
-}
-const coilCollator = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' })
-const TrashIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" />
-  </svg>
-)
-const ClosedEyeIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-    <path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
-  </svg>
-)
-const PencilIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M12 20h9" />
-    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
-  </svg>
-)
-const SaveIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M4 3h13l4 4v14H3V3h1Z" />
-    <path d="M7 3v6h10V3M7 21v-8h10v8" />
-  </svg>
-)
-const SavedIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <circle cx="12" cy="12" r="9" />
-    <path d="m8 12 2.5 2.5L16 9" />
-  </svg>
-)
-const CoilListIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M4 5h16v14H4zM7 5v14m10-14v14M7 8h10M7 12h10M7 16h10" />
-  </svg>
-)
-const ForkliftIcon = ({ weather, isNight }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M4 3v14m0-12h8l3 7m-6 0h8l2 3v3H6" />
-    <path d="M16 8h4v10m-4-6h4M3 21h19" />
-    <circle cx="7" cy="18" r="2" />
-    <circle cx="16" cy="18" r="2" />
-    {isNight && <path className="loading-moon" d="M20.5 1.5a3.5 3.5 0 1 0 1.2 6.8 4 4 0 0 1-1.2-6.8Z" />}
-    {weather === 'rain' && (
-      <g className="loading-weather-particles loading-weather-rain">
-        <path className="loading-weather-particle" d="m15 1-.8 2" />
-        <path className="loading-weather-particle loading-weather-particle-delay-1" d="m18.5 1-.8 2" />
-        <path className="loading-weather-particle loading-weather-particle-delay-2" d="m22 1-.8 2" />
-      </g>
-    )}
-    {weather === 'snow' && (
-      <g className="loading-weather-particles loading-weather-snow">
-        <path className="loading-weather-particle" d="M15.5 1v3m-1.5-1.5h3m-2.56-1.06 2.12 2.12m0-2.12-2.12 2.12" />
-        <path className="loading-weather-particle loading-weather-particle-delay-1" d="M20 0v3m-1.5-1.5h3m-2.56-1.06 2.12 2.12m0-2.12-2.12 2.12" />
-      </g>
-    )}
-  </svg>
-)
-const LocomotiveIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M3 17V9h3V5h3v4h5l5 4v4H3zM10 9v4h7M16 5h2v4" />
-    <circle cx="7" cy="18" r="2" />
-    <circle cx="17" cy="18" r="2" />
-    <path d="M2 22h20" />
-  </svg>
-)
-const NewRameIcon = () => (
-  <svg viewBox="0 0 32 24" aria-hidden="true" focusable="false">
-    <path d="M2 17V9h3V5h3v4h5l5 4v4H2zM8 9v4h7" />
-    <circle cx="6" cy="18" r="2" />
-    <circle cx="15" cy="18" r="2" />
-    <path d="M25 5v8m-4-4h8" />
-  </svg>
-)
-const CloseRameIcon = () => (
-  <svg viewBox="0 0 32 24" aria-hidden="true" focusable="false">
-    <path d="m2 8 9-5 9 5v2H2zM4 10v10m7-10v10m7-10v10M1 21h20" />
-    <path d="M15 14h13m-4-4 4 4-4 4" />
-  </svg>
-)
-const SeasonalPaletteIcon = ({ type }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    {type === 'sun' && (
-      <>
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
-      </>
-    )}
-    {type === 'cloud' && (
-      <path d="M6 18h11a4 4 0 0 0 .4-8A5.5 5.5 0 0 0 7 8.5 4.75 4.75 0 0 0 6 18Z" />
-    )}
-    {type === 'snow' && (
-      <>
-        <path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7" />
-        <path d="m9 4 3 2 3-2m-6 16 3-2 3 2M4 10l3-1 1-3m12 11-3 1-1 3M4 14l3 1 1 3m12-8-3-1-1-3" />
-      </>
-    )}
-    {type === 'leaf' && (
-      <>
-        <path d="M20 4C11 4 5 6 4 12c-1 5 4 8 8 6 5-2 7-8 8-14Z" />
-        <path d="M4 20c3-5 7-8 12-11" />
-      </>
-    )}
-  </svg>
-)
-const StationIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="m2 9 10-6 10 6M4 10h16v10H4zM2 22h20" />
-    <path d="M7 13h4v4H7zm7 0h3v7h-3z" />
-  </svg>
-)
-const HistoryScrollIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M7 3h12v17H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm0 0a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h12" />
-    <path d="M9 7h7m-7 4h7" />
-  </svg>
-)
-const LogoutIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M13 3H5v18h8M10 12h11m-4-4 4 4-4 4" />
-  </svg>
-)
-const InstallIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4" />
-  </svg>
-)
-const normalizeCoilReference = value => String(value ?? '').replace(/\s+/g, '').toLowerCase()
-const newCoilListId = () => `list-${Date.now()}-${Math.random().toString(36).slice(2)}`
-const newRameId = () => `rame-${Date.now()}-${Math.random().toString(36).slice(2)}`
-const nextRameName = rames => {
-  const nextNumber = rames.filter(rame => !rame.archived).reduce((maximum, rame) => {
-    const match = /^Rame (\d+)$/i.exec(rame.name)
-    return match ? Math.max(maximum, Number(match[1])) : maximum
-  }, 0) + 1
-  return `Rame ${nextNumber}`
-}
-const normalizeListText = value =>
-  String(value ?? '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
-const isRameOne = rame => normalizeListText(rame?.name) === 'RAME 1'
-const isUserGeneratedRame = rame =>
-  rame.desserteAvailable !== true &&
-  rame.desserteAvailable !== false &&
-  (rame.userGenerated === true ||
-    /^RAME \d+$/.test(normalizeListText(rame.name)))
-const isUsedDesserte = rame => rame.desserteUsed === true || rame.desserteAvailable === false
-const isDesserteRame = rame =>
-  rame.desserteAvailable === true || isUsedDesserte(rame) || isUserGeneratedRame(rame)
-const uniqueActiveDesserteNames = rames => {
-  const groups = new Map()
-  rames.forEach((rame, index) => {
-    if (rame.archived || !isDesserteRame(rame) || !rame.owner) return
-    const baseName = String(rame.name ?? '').trim().replace(/@[a-z]+$/i, '').trim()
-    const key = `${rame.owner}\u0000${normalizeListText(baseName)}`
-    const group = groups.get(key) || []
-    group.push({ id: rame.id, baseName, createdAt: Date.parse(rame.createdAt) || 0, index })
-    groups.set(key, group)
-  })
-  const namesById = new Map()
-  groups.forEach(group => {
-    group.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id) || a.index - b.index)
-    group.forEach((rame, index) => {
-      const suffixIndex = index - 1
-      if (suffixIndex < 0) {
-        namesById.set(rame.id, rame.baseName)
-        return
-      }
-      let value = suffixIndex + 1
-      let suffix = ''
-      while (value > 0) {
-        value--
-        suffix = String.fromCharCode(97 + value % 26) + suffix
-        value = Math.floor(value / 26)
-      }
-      namesById.set(rame.id, `${rame.baseName}@${suffix}`)
-    })
-  })
-  let changed = false
-  const next = rames.map(rame => {
-    const name = namesById.get(rame.id)
-    if (!name || name === rame.name) return rame
-    changed = true
-    return { ...rame, name }
-  })
-  return changed ? next : rames
-}
-const coilLotBase = (lot, suffix) => {
-  if (lot == null) return null
-  const value = String(lot)
-  return suffix && value.endsWith(suffix) ? value.slice(0, -suffix.length) : value
-}
-const normalizeNewListName = value =>
-  normalizeListText(value).replace(/[^A-Z0-9]/g, '')
-const initialActiveRameId = (rames, preferredId) => {
-  const activeRames = rames.filter(rame => !rame.archived && !rame.desserteAvailable)
-  if (!activeRames.some(rame => rame.id === preferredId)) {
-    const rame1 = activeRames.find(rame => normalizeListText(rame.name) === 'RAME 1')
-    if (rame1) return rame1.id
-  }
-  return activeRames.some(rame => rame.id === preferredId)
-    ? preferredId
-    : activeRames[0]?.id || ''
-}
-const reorderSelectedWagons = (wagons, orderedNums) => {
-  const selectedByNum = new Map(wagons.filter(w => w.selected === true).map(w => [w.num, w]))
-  let index = 0
-  return wagons.map(w => w.selected === true ? selectedByNum.get(orderedNums[index++]) : w)
-}
-const captureRameSnapshot = (data, previousSnapshot = {}) => {
-  const wagons = data.wagons.filter(wagon => wagon.selected === true)
-  const wagonNums = new Set(wagons.map(wagon => wagon.num))
-  return {
-    wagons: wagons.map(wagon => ({ ...wagon, coils: [...wagon.coils] })),
-    coils: data.coils.filter(coil => wagonNums.has(coil.wagonNum)).map(coil => ({ ...coil })),
-    ...(previousSnapshot?.exportedAt ? { exportedAt: previousSnapshot.exportedAt } : {}),
-    ...(Array.isArray(previousSnapshot?.exportedCoilIds)
-      ? { exportedCoilIds: [...previousSnapshot.exportedCoilIds] }
-      : {})
-  }
-}
-const rameHasWagons = (rame, state) => {
-  if (rame.id === state.activeRameId) return state.wagons.some(wagon => wagon.selected === true)
-  return (Array.isArray(rame.snapshot?.wagons) && rame.snapshot.wagons.length > 0)
-    || (Array.isArray(rame.snapshot?.coils) && rame.snapshot.coils.length > 0)
-}
-const rameHasCoils = (rame, state) => {
-  if (rame.id === state.activeRameId) {
-    return state.wagons.some(wagon => wagon.selected === true && Array.isArray(wagon.coils) && wagon.coils.length > 0)
-  }
-  return (Array.isArray(rame.snapshot?.coils) && rame.snapshot.coils.length > 0)
-    || (Array.isArray(rame.snapshot?.wagons)
-      && rame.snapshot.wagons.some(wagon => Array.isArray(wagon.coils) && wagon.coils.length > 0))
-}
-const rameLoadingStats = (rame, state, useActiveRame = true) => {
-  const isActive = useActiveRame && rame.id === state.activeRameId
-  const wagons = isActive
-    ? state.wagons.filter(wagon => wagon.selected === true)
-    : Array.isArray(rame.snapshot?.wagons) ? rame.snapshot.wagons : []
-  const coilById = new Map(
-    [...state.coils, ...(Array.isArray(rame.snapshot?.coils) ? rame.snapshot.coils : [])]
-      .map(coil => [coil.id, coil])
-  )
-  let coilWeight = 0
-  let coilWeightComplete = true
-  let coilCount = 0
-  wagons.forEach(wagon => {
-    const coilIds = Array.isArray(wagon.coils) ? wagon.coils : []
-    coilCount += coilIds.length
-    coilIds.forEach(id => {
-      const weight = Number(coilById.get(id)?.weight)
-      if (!Number.isFinite(weight)) {
-        coilWeightComplete = false
-        return
-      }
-      coilWeight += weight
-    })
-  })
-  const tareWeightComplete = wagons.every(wagon =>
-    wagon.tare != null && Number.isFinite(Number(wagon.tare))
-  )
-  const tareWeight = wagons.reduce((sum, wagon) => sum + Number(wagon.tare), 0)
-  const totalCoilWeight = coilWeightComplete ? r3(coilWeight) : null
-  return {
-    wagonCount: wagons.length,
-    coilCount,
-    coilWeight: totalCoilWeight,
-    grossWeight: totalCoilWeight != null && tareWeightComplete
-      ? r3(totalCoilWeight + tareWeight)
-      : null
-  }
-}
-const emptyActiveRames = state => state.rames.filter(rame =>
-  !rame.archived && !rame.desserteAvailable && !rameHasWagons(rame, state)
-)
-const removeEmptyActiveRames = (state, idsToRemove, preferredKeepId = '') => {
-  const removableIds = new Set(
-    emptyActiveRames(state)
-      .filter(rame => rame.id !== preferredKeepId && idsToRemove.has(rame.id))
-      .map(rame => rame.id)
-  )
-  const activeRames = state.rames.filter(rame => !rame.archived && !rame.desserteAvailable)
-  if (activeRames.every(rame => removableIds.has(rame.id))) {
-    const fallbackRame = activeRames.find(rame => rame.id === preferredKeepId) || activeRames[0]
-    if (fallbackRame) removableIds.delete(fallbackRame.id)
-  }
-  const remainingRames = state.rames.filter(rame => !removableIds.has(rame.id))
-  const remainingActiveRames = remainingRames.filter(rame => !rame.archived)
-  if (!remainingActiveRames.length) return state
-  const activeRameId = remainingActiveRames.some(rame => rame.id === state.activeRameId)
-    ? state.activeRameId
-    : remainingActiveRames[0].id
-  return { ...state, rames: remainingRames, activeRameId }
-}
-const restoreRameSnapshot = (data, snapshot) => {
-  const savedWagons = Array.isArray(snapshot?.wagons) ? snapshot.wagons : []
-  const savedCoils = Array.isArray(snapshot?.coils) ? snapshot.coils : []
-  const savedWagonsByNum = new Map(savedWagons.map(wagon => [wagon.num, wagon]))
-  const currentWagonNums = new Set(data.wagons.map(wagon => wagon.num))
-  const wagons = data.wagons.map(wagon => {
-    const saved = savedWagonsByNum.get(wagon.num)
-    const savedTare = saved?.tare == null ? null : toTareTonnes(saved.tare)
-    return saved
-      ? {
-          ...wagon,
-          ...saved,
-          tare: Number.isFinite(savedTare) ? savedTare : null,
-          selected: true,
-          coils: Array.isArray(saved.coils) ? [...saved.coils] : []
-        }
-      : { ...wagon, selected: false, coils: [] }
-  })
-  savedWagons.forEach(wagon => {
-    if (!currentWagonNums.has(wagon.num)) {
-      const tare = wagon.tare == null ? null : toTareTonnes(wagon.tare)
-      wagons.push({
-        ...wagon,
-        tare: Number.isFinite(tare) ? tare : null,
-        selected: true,
-        coils: Array.isArray(wagon.coils) ? [...wagon.coils] : []
-      })
-    }
-  })
-  const savedCoilsById = new Map(savedCoils.map(coil => [coil.id, coil]))
-  const savedWagonByCoilId = new Map(
-    savedWagons.flatMap(wagon => (wagon.coils || []).map(id => [id, wagon.num]))
-  )
-  const currentCoilIds = new Set(data.coils.map(coil => coil.id))
-  const validListIds = new Set([
-    ...data.coilLists.map(list => list.id),
-    ...(data.archivedCoilLists || []).map(list => list.id)
-  ])
-  const fallbackListId = data.coilLists.some(list => list.id === data.activeCoilListId)
-    ? data.activeCoilListId
-    : data.coilLists[0]?.id
-  const restoredCoil = (saved, current = {}) => {
-    const wagonNum = saved.wagonNum || savedWagonByCoilId.get(saved.id) || null
-    return {
-      ...current,
-      ...saved,
-      listId: validListIds.has(saved.listId) ? saved.listId : fallbackListId,
-      wagonNum,
-      loadedAt: wagonNum ? saved.loadedAt || new Date().toISOString() : null
-    }
-  }
-  const coils = data.coils.map(coil => {
-    const saved = savedCoilsById.get(coil.id)
-    return saved ? restoredCoil(saved, coil) : { ...coil, loadedAt: null, wagonNum: null }
-  })
-  savedCoils.forEach(coil => {
-    if (!currentCoilIds.has(coil.id)) coils.push(restoredCoil(coil))
-  })
-  return { wagons, coils }
-}
-const COIL_FIELDS = [
-  { value: '', label: 'Aucun' },
-  { value: 'rank', label: 'Rang' },
-  { value: 'reference', label: 'Référence' },
-  { value: 'weight', label: 'Poids' },
-  { value: 'boat', label: 'Bateau / Groupe' },
-  { value: 'width', label: 'Largeur' },
-  { value: 'lot', label: 'Lot' }
-]
-const r3 = n => Math.round(n * 1000) / 1000
-const toNum = v => {
-  const n = Number(String(v ?? '').replace(/\s/g, '').replace(',', '.'))
-  return Number.isFinite(n) ? n : NaN
-}
-const normalizeTonneInput = value =>
-  String(value ?? '').trim().replace(/^(\d{2})T(\d{3})$/i, '$1.$2')
-const formatTonneInput = (value, parseInput) => {
-  const tonnes = parseInput(normalizeTonneInput(value))
-  return Number.isFinite(tonnes) ? tonnes.toFixed(3).replace('.', 'T') : String(value ?? '')
-}
-const inputTonnesForFeedback = value => {
-  const tonnes = toNum(value)
-  return tonnes >= 1000 ? tonnes / 1000 : tonnes
-}
-const focusAfterFiveDigits = (value, nextFieldRef) => {
-  if (String(value ?? '').replace(/\D/g, '').length >= 5) nextFieldRef.current?.focus()
-}
-const toTareTonnes = value => {
-  let tare = toNum(value)
-  if (tare >= 16000 && tare <= 24000) tare /= 1000
-  return tare >= 16 && tare <= 24 ? r3(tare) : NaN
-}
-const parseTareInput = value => {
-  const input = String(value ?? '').trim()
-  if (!/^(?:\d{2}[.,]\d{3}|\d{5})$/.test(input)) return NaN
-  return toTareTonnes(input)
-}
-const tareInputTonnesForFeedback = value => {
-  const input = String(value ?? '').trim()
-  if (!/^(?:\d{2}[.,]\d{3}|\d{5})$/.test(input)) return NaN
-  return inputTonnesForFeedback(input)
-}
-const toLoadTonnes = value => {
-  let load = toNum(value)
-  if (load >= 1000) load /= 1000
-  return load > 0 && load <= MAX_WAGON_LOAD ? r3(load) : NaN
-}
-const parseLoadInput = value => {
-  const input = String(value ?? '').trim()
-  if (!/^(?:\d{5}|\d{2}[.,]\d{3})$/.test(input)) return NaN
-  return toLoadTonnes(input)
-}
-const loadInputTonnesForFeedback = value => {
-  const input = String(value ?? '').trim()
-  if (!/^(?:\d{5}|\d{2}[.,]\d{3})$/.test(input)) return NaN
-  return inputTonnesForFeedback(input)
-}
-const toTonnes = (value, header) => {
-  let weight = toNum(value)
-  if (!(weight > 0)) return NaN
-  if (/kg/i.test(String(header)) || weight > 1000) weight /= 1000
-  return r3(weight)
-}
-const findCol = (head, re, fallback) => {
-  const i = head.findIndex(h => re.test(String(h)))
-  return i >= 0 ? i : fallback
-}
-const headersFor = (rows, rowIndex, columnCount) =>
-  Array.from({ length: columnCount }, (_, i) => String(rows[rowIndex]?.[i] ?? '').trim() || `Colonne ${i + 1}`)
-const inferCoilFields = headers => {
-  const used = new Set()
-  return headers.map(header => {
-    const h = String(header).toLowerCase()
-    const field = /rang|rank|ordre/.test(h) ? 'rank'
-      : /reference|référence|ref|bobine|coil|article|identifiant|\bid\b/.test(h) ? 'reference'
-        : /poids|weight|masse|tonn|kg|net/.test(h) ? 'weight'
-          : /bateau|boat|navire|vessel|groupe/.test(h) ? 'boat'
-          : /largeur|width/.test(h) ? 'width'
-            : /lot|batch/.test(h) ? 'lot' : ''
-    if (!field || used.has(field)) return ''
-    used.add(field)
-    return field
-  })
-}
-const compareValues = (a, b) => {
-  if (a == null || a === '') return b == null || b === '' ? 0 : 1
-  if (b == null || b === '') return -1
-  if (typeof a === 'number' && typeof b === 'number') return a - b
-  return coilCollator.compare(String(a), String(b))
-}
-const hasCell = row => row.some(value => String(value ?? '').trim() !== '')
-const formatLoadedAt = value => {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString('fr-FR')
-}
-const rameRestoreExpiresAt = rame => {
-  const archivedAt = Date.parse(rame.archivedAt || '')
-  return Number.isFinite(archivedAt) ? archivedAt + RAME_RESTORE_DELAY_MS : Infinity
-}
-const previewRowsFromCsv = csv => {
-  const workbook = csv.trim() ? XLSX.read(csv, { type: 'string', raw: true }) : { SheetNames: [] }
-  const rows = workbook.SheetNames.length
-    ? XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, defval: '' })
-    : [['']]
-  const columnCount = rows.reduce((max, row) => Math.max(max, row.length), 0)
-  const sourceRows = rows.map(row => Array.from({ length: columnCount }, (_, i) => row[i] ?? ''))
-  const headers = headersFor(sourceRows, 0, columnCount)
-  return {
-    sourceRows,
-    headers,
-    reviewing: false,
-    columnVisible: Array(columnCount).fill(false),
-    showHiddenColumns: true,
-    mappings: inferCoilFields(headers),
-    includedRows: sourceRows.map((row, i) => i !== 0 && hasCell(row)),
-    showHiddenRows: false,
-    weightOverrides: {},
-    sortColumn: null,
-    sortDirection: 'asc'
-  }
-}
-async function readRows(file) {
-  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' })
-  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' })
-}
-
-const WAGON_IMPORT_FIELDS = [
-  { value: '', label: 'Ignorer cette colonne' },
-  { value: 'num', label: 'N° du Véhicule/UTI' },
-  { value: 'rank', label: 'Rang (ZA)' },
-  { value: 'tare', label: 'Masse brute (t)' }
-]
-const normalizeImportHeader = value =>
-  String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
-const inferWagonImportFields = headers => {
-  const used = new Set()
-  return headers.map(header => {
-    const normalized = normalizeImportHeader(header)
-    const field = /vehicule|vehicle|uti|wagon|numero/.test(normalized) ? 'num'
-      : /rang|za/.test(normalized) ? 'rank'
-        : /massebrute|masse|poids|tare/.test(normalized) ? 'tare'
-          : ''
-    if (!field || used.has(field)) return ''
-    used.add(field)
-    return field
-  })
-}
-const readPdfWagonRows = async file => {
-  const pdfjs = await import('pdfjs-dist')
-  pdfjs.GlobalWorkerOptions.workerPort ??= new PdfWorker()
-  const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) })
-  const rows = []
-  try {
-    const document = await loadingTask.promise
-    for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
-      const page = await document.getPage(pageNumber)
-      const content = await page.getTextContent()
-      const sourceItems = content.items.filter(item => typeof item.str === 'string' && item.str.trim())
-      const items = sourceItems
-        .map(item => ({ text: item.str.trim(), x: item.transform?.[4] || 0, y: item.transform?.[5] || 0 }))
-        .sort((a, b) => b.y - a.y || a.x - b.x)
-      const textLines = []
-      let textLine = []
-      sourceItems.forEach(sourceItem => {
-        const item = {
-          text: sourceItem.str.trim(),
-          x: sourceItem.transform?.[4] || 0,
-          y: sourceItem.transform?.[5] || 0
-        }
-        textLine.push(item)
-        if (sourceItem.hasEOL) {
-          textLine.sort((a, b) => a.x - b.x)
-          textLines.push({ y: item.y, items: textLine })
-          textLine = []
-        }
-      })
-      if (textLine.length) {
-        textLine.sort((a, b) => a.x - b.x)
-        textLines.push({ y: textLine.at(-1).y, items: textLine })
-      }
-      const lines = []
-      items.forEach(item => {
-        const line = lines[lines.length - 1]
-        if (line && Math.abs(line.y - item.y) <= 8) {
-          line.items.push(item)
-        } else {
-          lines.push({ y: item.y, items: [item] })
-        }
-      })
-      lines.forEach(line => line.items.sort((a, b) => a.x - b.x))
-      const extractedRows = new Set()
-      const candidateLines = lines.concat(textLines)
-      candidateLines.forEach(line => {
-        const parts = line.items
-          .map(item => item.text)
-          .join(' ')
-          .replace(/\s+/g, ' ')
-          .trim()
-          .split(' ')
-        for (let start = 0; start < parts.length; start++) {
-          let vehicleEnd = -1
-          let vehicle = ''
-          for (let end = start; end < Math.min(parts.length, start + 5); end++) {
-            const candidate = validate(parts.slice(start, end + 1).join(''))
-            if (candidate.ok) {
-              vehicleEnd = end
-              vehicle = candidate.digits
-              break
-            }
-          }
-          if (vehicleEnd < 0 || start === 0) continue
-          const rank = parts[start - 1]
-          const statusIndex = parts.findIndex((part, index) =>
-            index > vehicleEnd && index <= vehicleEnd + 8 && /^[VC]$/i.test(part)
-          )
-          const mass = statusIndex >= 0 ? parts[statusIndex + 1] || '' : ''
-          if (/^\d{1,3}$/.test(rank) && /^\d+(?:[,.]\d+)?$/.test(mass)) {
-            const rowKey = `${rank}|${vehicle}|${mass}`
-            if (!extractedRows.has(rowKey)) {
-              extractedRows.add(rowKey)
-              rows.push([rank, vehicle, mass])
-            }
-            start = vehicleEnd
-          }
-        }
-      })
-      await page.cleanup()
-    }
-  } finally {
-    await loadingTask.destroy()
-  }
-  if (!rows.length) throw new Error('Aucune ligne de wagon reconnue. Chaque ligne doit contenir le rang, le numéro UTI, l’état V/C et la tare.')
-  return [['Rang', 'N° du Véhicule/UTI', 'Masse brute (t)'], ...rows]
-}
-
-function WagonInput({ value, onChange, onEnter, onValidKey, autoFocus = false, modalLayout = false }) {
-  const refs = [useRef(), useRef(), useRef(), useRef(), useRef()]
-  const lengths = [2, 2, 4, 3, 1]
-  const [keyAdded, setKeyAdded] = useState(false)
-  const rawValue = String(value || '')
-  const digits = rawValue.length === 12 && /\D/.test(rawValue)
-    ? rawValue
-    : rawValue.replace(/\D/g, '').padEnd(12, ' ')
-  const segments = [
-    digits.slice(0, 2),
-    digits.slice(2, 4),
-    digits.slice(4, 8),
-    digits.slice(8, 11),
-    digits.slice(11, 12)
-  ]
-  const firstIncompleteSegmentIndex = segments.findIndex(
-    (segment, index) => segment.trim().length < lengths[index]
-  )
-
-  const handleChange = (i, val) => {
-    const v = val.replace(/\D/g, '').slice(0, lengths[i])
-    const newSegments = [...segments]
-    newSegments[i] = v
-    let generatedValidKey = false
-    if (i < 4 && keyAdded) newSegments[4] = ''
-    setKeyAdded(false)
-    if (
-      i === 3 &&
-      v.length === lengths[i] &&
-      newSegments.slice(0, 3).every((segment, index) => segment.length === lengths[index])
-    ) {
-      newSegments[4] = String(checkDigit(newSegments.slice(0, 4).join('')))
-      setKeyAdded(true)
-      generatedValidKey = true
-    }
-    const newValue = newSegments
-      .map((segment, index) => segment.padEnd(lengths[index], ' '))
-      .join('')
-    onChange(newValue)
-    if (generatedValidKey || (
-      i === 4 &&
-      newSegments.every((segment, index) => segment.length === lengths[index]) &&
-      newSegments[4] === String(checkDigit(newSegments.slice(0, 4).join('')))
-    )) {
-      onValidKey?.()
-    }
-    if (v.length === lengths[i] && i < 4) {
-      refs[i + 1].current.focus()
-      refs[i + 1].current.select()
-    }
-  }
-
-  const handleKeyDown = (i, e) => {
-    if (e.key === 'Backspace' && !segments[i] && i > 0) {
-      refs[i - 1].current.focus()
-    } else if (e.key === 'Enter') {
-      onEnter?.()
-    }
-  }
-
-  const segmentComplete = i => segments[i].trim().length === lengths[i]
-  const segmentIsValid = i => {
-    if (!segmentComplete(i)) return false
-    if (i === 2) return isLoadableWagonType(segments[i])
-    if (i === 4) {
-      const precedingDigits = segments.slice(0, 4).join('')
-      return precedingDigits.length === 11 && segments[i] === String(checkDigit(precedingDigits))
-    }
-    return true
-  }
-  const renderSegment = i => (
-        <Fragment key={i}>
-          {i === 4 && <span className="wagon-input-dash">-</span>}
-          <input
-            ref={refs[i]}
-            autoFocus={autoFocus && i === (modalLayout ? firstIncompleteSegmentIndex : 0)}
-            inputMode="numeric"
-            value={segments[i].trim()}
-            onChange={event => handleChange(i, event.target.value)}
-            onKeyDown={e => handleKeyDown(i, e)}
-            onFocus={e => e.target.select()}
-            placeholder={'0'.repeat(lengths[i])}
-            aria-label={i === 4 ? 'Clé de contrôle' : `Partie ${i + 1} du numéro de wagon`}
-            className={`wagon-segment-${lengths[i]}${segmentComplete(i) ? segmentIsValid(i) ? ' wagon-segment-valid' : ' wagon-segment-invalid' : ''}${i === 4 && keyAdded ? ' wagon-key-added' : ''}`}
-          />
-        </Fragment>
-  )
-
-  return (
-    <div className={`wagon-input-group${modalLayout ? ' wagon-input-group-modal' : ''}`}>
-      {modalLayout ? (
-        <>
-          <div className="wagon-input-row">{[0, 1].map(renderSegment)}</div>
-          <div className="wagon-input-row">{[2].map(renderSegment)}</div>
-          <div className="wagon-input-row">{[3, 4].map(renderSegment)}</div>
-        </>
-      ) : (
-        segments.map((_, i) => renderSegment(i))
-      )}
-    </div>
-  )
-}
-
 export default function App() {
   const [currentUser, setCurrentUser] = useState('')
   const [deviceMode, setDeviceMode] = useState(readDeviceMode)
