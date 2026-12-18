@@ -6427,7 +6427,14 @@ export default function App() {
             return (
               <div className="card" key={desserte.id}>
                 <div className="card-head">
-                  <strong>{desserte.name}</strong>
+                  <strong
+                    title="Double-cliquer pour renommer cette desserte"
+                    onDoubleClick={event => {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      renameAvailableDesserte(desserte)
+                    }}
+                  >{desserte.name}</strong>
                   {(currentUser === 'bob0' || desserte.owner === currentUser) && (
                     <div className="desserte-actions desserte-actions-vertical">
                       {desserte.userGenerated && rameHasWagons(desserte, data) && (
@@ -6488,8 +6495,17 @@ export default function App() {
               <div className="card" key={desserte.id}>
                 <div className="card-head">
                   <strong>
-                    {desserte.name}
-                    {currentUser === 'bob0' && desserte.owner ? ` (${desserte.owner})` : ''}
+                    <span
+                      title="Double-cliquer pour renommer cette desserte"
+                      onDoubleClick={event => {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        openRameRename(desserte)
+                      }}
+                    >
+                      {desserte.name}
+                      {currentUser === 'bob0' && desserte.owner ? ` (${desserte.owner})` : ''}
+                    </span>
                   </strong>
                   {(currentUser === 'bob0' || desserte.owner === currentUser) && (
                     <button
