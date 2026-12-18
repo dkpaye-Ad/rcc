@@ -822,7 +822,7 @@ html.cn80-viewport #root { height: 100%; overflow: hidden; background: #fff; col
   grid-column: 2;
   grid-row: 1;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, .7fr) minmax(0, .7fr);
   align-content: stretch;
   align-items: stretch;
   gap: 4px;
@@ -898,9 +898,6 @@ html.cn80-viewport #root { height: 100%; overflow: hidden; background: #fff; col
   font-weight: 700;
   line-height: 1;
 }
-.app-smartphone .wagon-add-form-fullscreen .wagon-max-load-input {
-  font-size: clamp(22px, 7vw, 42px) !important;
-}
 .app-smartphone .wagon-add-form-fullscreen .wagon-action-row {
   display: contents;
 }
@@ -918,6 +915,19 @@ html.cn80-viewport #root { height: 100%; overflow: hidden; background: #fff; col
 }
 .app-smartphone .wagon-add-form-fullscreen .wagon-cancel-button { background: #c00; border-color: #c00; }
 .app-smartphone .loading-add-modal input.wagon-spec-input { min-height: 0; padding: 8px; }
+.app-smartphone .loading-add-modal .wagon-add-form-fullscreen > .wagon-specs-block > input.wagon-spec-input {
+  height: auto;
+  min-height: 0;
+  padding: 2px 6px;
+  font-size: clamp(22px, 7vw, 42px);
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  align-self: stretch;
+}
+.app-smartphone .loading-add-modal .wagon-add-form-fullscreen > .wagon-specs-block > input.wagon-spec-input::placeholder {
+  font-size: inherit;
+}
 .app-smartphone .loading-add-modal-backdrop { overflow: hidden; }
 .app-smartphone .loading-add-modal { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; padding: 6px; }
 .app-smartphone .loading-add-modal-header { flex: 0 0 auto; margin-bottom: 4px; }
@@ -953,7 +963,7 @@ html.cn80-viewport #root { height: 100%; overflow: hidden; background: #fff; col
   padding: 2px;
 }
 .app-smartphone-keyboard-open .wagon-add-form-fullscreen > .wagon-specs-block {
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, .7fr) minmax(0, .7fr);
   align-content: stretch;
   gap: 2px;
 }
