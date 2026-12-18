@@ -6,6 +6,7 @@ import { findQrCoilMatches } from './qr-coil-search.js'
 import WagonInput from './WagonInput.jsx'
 import {
   EMPTY_ADMIN_VISUAL_CLEARS,
+  ADMIN_VISUAL_CLEAR_STORAGE_KEY,
   COILS_PER_PAGE,
   NEW_COIL_LIST,
   CLAIMED_DESSERTE_TAB_KEY,
