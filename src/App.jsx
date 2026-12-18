@@ -6538,19 +6538,6 @@ export default function App() {
       {!loading && tab === 'historique' && (
         <section>
           <h2>Historique</h2>
-          {isHoneywellDevice && (
-            <label className="history-qr-toggle">
-              <input
-                type="checkbox"
-                aria-label="Activer la recherche par QR"
-                style={historyQrEnabled && historyQrImage
-                  ? { backgroundImage: `url("${historyQrImage}")` }
-                  : undefined}
-                checked={historyQrEnabled}
-                onChange={event => setHistoryQrEnabled(event.target.checked)}
-              />
-            </label>
-          )}
           {(archivedRames.length > 0 || archivedClosedDessertes.length > 0) && (
           <details className="history-section">
             <summary>Rames et dessertes clôturées ({archivedRames.length + archivedClosedDessertes.length})</summary>
@@ -6745,6 +6732,19 @@ export default function App() {
                   }}
                 />
                 <SeasonalPaletteIcon type={seasonalPaletteIcon} />
+              </label>
+            )}
+            {isHoneywellDevice && (
+              <label className="history-qr-toggle">
+                <input
+                  type="checkbox"
+                  aria-label="Activer la recherche par QR"
+                  style={historyQrEnabled && historyQrImage
+                    ? { backgroundImage: `url("${historyQrImage}")` }
+                    : undefined}
+                  checked={historyQrEnabled}
+                  onChange={event => setHistoryQrEnabled(event.target.checked)}
+                />
               </label>
             )}
             {showInstallButton && (
