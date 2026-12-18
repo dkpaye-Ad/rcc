@@ -6561,6 +6561,9 @@ export default function App() {
               <label className="history-qr-toggle">
                 <input
                   type="checkbox"
+                  style={historyQrEnabled && historyQrImage
+                    ? { backgroundImage: `url("${historyQrImage}")` }
+                    : undefined}
                   checked={historyQrEnabled}
                   onChange={event => {
                     setHistoryQrEnabled(event.target.checked)

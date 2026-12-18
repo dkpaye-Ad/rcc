@@ -483,7 +483,21 @@ th select { min-width: 115px; min-height: 36px; font-size: 14px; }
 .history-section > summary { min-height: 44px; padding: 8px 2px; color: var(--brand); font-weight: 700; cursor: pointer; }
 .history-qr-panel { display: grid; gap: 10px; margin: 10px 0; padding: 10px; border: 2px solid var(--brand); border-radius: 10px; background: var(--brand-pale); }
 .history-qr-toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; cursor: pointer; }
-.history-qr-toggle input[type="checkbox"] { flex: 0 0 32px; width: 32px; height: 32px; min-height: 32px; }
+.history-qr-toggle input[type="checkbox"] {
+  appearance: none;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  border: 2px solid var(--brand);
+  border-radius: 4px;
+  background-color: #fff;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  cursor: pointer;
+}
+.history-qr-toggle input[type="checkbox"]:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .history-qr-content { display: grid; gap: 10px; }
 .history-qr-test { display: grid; justify-items: start; gap: 6px; font-weight: 600; }
 .history-qr-test img { width: 200px; height: 200px; border: 6px solid #fff; background: #fff; image-rendering: pixelated; }
