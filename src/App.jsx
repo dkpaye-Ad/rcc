@@ -310,11 +310,7 @@ export default function App() {
   const [coilSearch, setCoilSearch] = useState({})
   const [coilSearchFocused, setCoilSearchFocused] = useState({})
   const [historyQrEnabled, setHistoryQrEnabled] = useState(false)
-  const [historyQrSearch, setHistoryQrSearch] = useState('')
-  const [historyQrSelectedListIds, setHistoryQrSelectedListIds] = useState([])
-  const [historyQrChosenCoilId, setHistoryQrChosenCoilId] = useState('')
   const [historyQrImage, setHistoryQrImage] = useState('')
-  const [historyQrError, setHistoryQrError] = useState('')
   const [activeCoilSuggestion, setActiveCoilSuggestion] = useState({})
   const [wagonImport, setWagonImport] = useState(null)
   const [wagonImportProgress, setWagonImportProgress] = useState('')
@@ -323,7 +319,6 @@ export default function App() {
   const [promptColumnIndex, setPromptColumnIndex] = useState(null)
   const [coilSort, setCoilSort] = useState({ key: 'id', direction: 'asc' })
   const coilRef = useRef()
-  const historyQrSearchRef = useRef(null)
   const coilImportTargetListRef = useRef('')
   const activeCoilListFrameRef = useRef(null)
   const wagRef = useRef()
@@ -737,27 +732,18 @@ export default function App() {
   useEffect(() => {
     if (!isHoneywellDevice || !historyQrEnabled) {
       setHistoryQrImage('')
-      setHistoryQrError('')
       return
     }
     let active = true
-    setHistoryQrError('')
     QRCode.toDataURL('winwin 2026', { errorCorrectionLevel: 'M', margin: 2, width: 200 })
       .then(image => {
         if (active) setHistoryQrImage(image)
       })
       .catch(error => {
         console.error('Impossible de générer le QR de test.', error)
-        if (active) setHistoryQrError('Impossible de générer le QR de test.')
       })
     return () => { active = false }
   }, [historyQrEnabled, isHoneywellDevice])
-
-  useEffect(() => {
-    if (isHoneywellDevice && tab === 'historique' && historyQrEnabled) {
-      historyQrSearchRef.current?.focus({ preventScroll: true })
-    }
-  }, [historyQrEnabled, isHoneywellDevice, tab])
 
   useEffect(() => {
     if (!currentUser) return
@@ -1621,17 +1607,6 @@ export default function App() {
     rame.archived && !isDesserteRame(rame) && isHistoryVisible(rame)
   )
   const archivedCoilLists = data.archivedCoilLists.filter(isHistoryVisible)
-  const selectedHistoryQrLists = archivedCoilLists.filter(list =>
-    historyQrSelectedListIds.includes(list.id)
-  )
-  const historyQrMatches = historyQrEnabled
-    ? findQrCoilMatches(historyQrSearch, selectedHistoryQrLists.map(list => ({
-      ...list,
-      coils: Array.isArray(list.snapshotCoils)
-        ? list.snapshotCoils
-        : data.coils.filter(coil => coil.listId === list.id)
-    })))
-    : []
   const archivedWagons = (data.archivedWagons || []).filter(isHistoryVisible)
   const archivedCoils = (data.archivedCoils || []).filter(isHistoryVisible)
   const hasVisibleHistory = archivedRames.length > 0 || archivedDessertes.length > 0 || archivedCoilLists.length > 0 ||
@@ -6564,105 +6539,17 @@ export default function App() {
         <section>
           <h2>Historique</h2>
           {isHoneywellDevice && (
-            <div className="history-qr-panel">
-              <label className="history-qr-toggle">
-                <input
-                  type="checkbox"
-                  style={historyQrEnabled && historyQrImage
-                    ? { backgroundImage: `url("${historyQrImage}")` }
-                    : undefined}
-                  checked={historyQrEnabled}
-                  onChange={event => {
-                    setHistoryQrEnabled(event.target.checked)
-                    setHistoryQrSearch('')
-                    setHistoryQrChosenCoilId('')
-                  }}
-                />
-                <span>Activer la recherche par QR</span>
-              </label>
-              {historyQrEnabled && (
-                <div className="history-qr-content">
-                  <div className="history-qr-test">
-                    <span>QR de test « winwin 2026 »</span>
-                    {historyQrImage
-                      ? <img src={historyQrImage} alt="QR de test contenant le texte winwin 2026" />
-                      : historyQrError
-                        ? <span className="error" role="alert">{historyQrError}</span>
-                        : <span>Génération du QR…</span>}
-                  </div>
-                  <label className="history-qr-search-field">
-                    Rechercher une bobine
-                    <input
-                      ref={historyQrSearchRef}
-                      inputMode="none"
-                      autoComplete="off"
-                      value={historyQrSearch}
-                      onChange={event => {
-                        setHistoryQrSearch(event.target.value)
-                        setHistoryQrChosenCoilId('')
-                      }}
-                      placeholder="Scanner le QR d’une bobine"
-                    />
-                  </label>
-                  <fieldset className="history-qr-list-picker">
-                    <legend>Listes de bobines à rechercher</legend>
-                    {archivedCoilLists.map(list => (
-                      <label key={list.id}>
-                        <input
-                          type="checkbox"
-                          checked={historyQrSelectedListIds.includes(list.id)}
-                          onChange={event => {
-                            setHistoryQrSelectedListIds(current => event.target.checked
-                              ? [...new Set([...current, list.id])]
-                              : current.filter(id => id !== list.id))
-                            setHistoryQrChosenCoilId('')
-                          }}
-                        />
-                        <span>{list.shipName}{list.lotSuffix ? ` — ${list.lotSuffix}` : ''}</span>
-                      </label>
-                    ))}
-                    {!archivedCoilLists.length && <p className="empty">Aucune liste clôturée à rechercher.</p>}
-                  </fieldset>
-                  {historyQrSearch.trim() && !selectedHistoryQrLists.length && (
-                    <p className="warning-modal-note" role="status">Sélectionnez une ou plusieurs listes.</p>
-                  )}
-                  {historyQrSearch.trim() && selectedHistoryQrLists.length > 0 && !historyQrMatches.length && (
-                    <p className="empty" role="status">Aucune bobine ne correspond à cette lecture.</p>
-                  )}
-                  {historyQrMatches.length === 1 && (
-                    <p className="history-qr-result" role="status">
-                      Bobine proposée : <strong>{historyQrMatches[0].id}</strong>
-                      {' — '}{historyQrMatches[0].listNames.join(', ')}
-                    </p>
-                  )}
-                  {historyQrMatches.length > 1 && (
-                    <div className="history-qr-ambiguous" role="alert">
-                      <p className="warning-modal-note">
-                        Plusieurs bobines correspondent à cette lecture. Choisissez la bonne référence.
-                      </p>
-                      <div className="history-qr-match-options">
-                        {historyQrMatches.map(coil => (
-                          <button
-                            key={coil.id}
-                            type="button"
-                            className={historyQrChosenCoilId === coil.id ? 'primary' : ''}
-                            aria-pressed={historyQrChosenCoilId === coil.id}
-                            onClick={() => setHistoryQrChosenCoilId(coil.id)}
-                          >
-                            {coil.id} — {coil.listNames.join(', ')}
-                          </button>
-                        ))}
-                      </div>
-                      {historyQrChosenCoilId && (
-                        <p className="history-qr-result" role="status">
-                          Bobine retenue : <strong>{historyQrChosenCoilId}</strong>
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            <label className="history-qr-toggle">
+              <input
+                type="checkbox"
+                aria-label="Activer la recherche par QR"
+                style={historyQrEnabled && historyQrImage
+                  ? { backgroundImage: `url("${historyQrImage}")` }
+                  : undefined}
+                checked={historyQrEnabled}
+                onChange={event => setHistoryQrEnabled(event.target.checked)}
+              />
+            </label>
           )}
           {(archivedRames.length > 0 || archivedClosedDessertes.length > 0) && (
           <details className="history-section">
@@ -6869,7 +6756,6 @@ export default function App() {
                 onClick={installApp}
               >
                 <InstallIcon />
-                Installer l’application
               </button>
             )}
           </div>
