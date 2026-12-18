@@ -4859,12 +4859,21 @@ export default function App() {
             const options = usedCoils.filter(c => where[c.id] !== w.num)
             const search = (coilSearch[w.num] || '').trim()
             const normalizedSearch = normalizeCoilReference(search)
-            const suggestions = search
-              ? options.filter(c => normalizeCoilReference(c.id).includes(normalizedSearch))
+            const qrMatches = historyQrEnabled
+              ? findQrCoilMatches(search, [{ shipName: 'Chargement', coils: options }])
               : []
-            const selectedCoil = normalizedSearch
-              ? options.find(c => normalizeCoilReference(c.id) === normalizedSearch)
-              : undefined
+            const qrMatchedCoils = qrMatches
+              .map(match => options.find(coil =>
+                normalizeCoilReference(coil.id) === normalizeCoilReference(match.id)
+              ))
+              .filter(Boolean)
+            const suggestions = search
+              ? qrMatchedCoils.length
+                ? qrMatchedCoils
+                : options.filter(c => normalizeCoilReference(c.id).includes(normalizedSearch))
+              : []
+            const selectedCoil = options.find(c => normalizeCoilReference(c.id) === normalizedSearch) ||
+              (qrMatchedCoils.length === 1 ? qrMatchedCoils[0] : undefined)
             const selectedCoilTooHeavy = Boolean(selectedCoil && l + selectedCoil.weight > limit)
             const selectedAlreadyLoaded = selectedCoil && !!where[selectedCoil.id]
             const selectedCoilPreviouslyLoaded = Boolean(selectedCoil && previouslyLoadedCoilIds.has(selectedCoil.id))
@@ -5050,9 +5059,7 @@ export default function App() {
                         }}
                         onKeyDown={event => {
                           if (event.key === 'Enter' && isHoneywellDevice) {
-                            const scannedCoil = options.find(coil =>
-                              normalizeCoilReference(coil.id) === normalizedSearch
-                            )
+                            const scannedCoil = selectedCoil
                             if (scannedCoil) {
                               event.preventDefault()
                               if (l + scannedCoil.weight > limit) {
@@ -5081,7 +5088,7 @@ export default function App() {
                               setActiveCoilSuggestion(current => ({ ...current, [w.num]: -1 }))
                               return
                             }
-                            if (normalizedSearch && activeSuggestionIndex < 0) {
+                            if (normalizedSearch && activeSuggestionIndex < 0 && !suggestions.length) {
                               event.preventDefault()
                               setMsg(`Bobine ${search} introuvable dans les listes utilisées.`)
                               return
