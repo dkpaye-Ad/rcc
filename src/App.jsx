@@ -5,6 +5,8 @@ import { validate, checkDigit, fmt, clean, isLoadableWagon, LOADABLE_WAGON_ERROR
 import { findQrCoilMatches } from './qr-coil-search.js'
 import WagonInput from './WagonInput.jsx'
 import {
+  MAX,
+  MAX_WAGON_LOAD,
   EMPTY_ADMIN_VISUAL_CLEARS,
   ADMIN_VISUAL_CLEAR_STORAGE_KEY,
   COILS_PER_PAGE,
