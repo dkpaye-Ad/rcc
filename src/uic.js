@@ -1,8 +1,8 @@
 // Numero de wagon : 11 chiffres + 1 cle de controle (modulo 10, poids 2-1-2-1...)
 export const clean = s => String(s ?? '').replace(/\D/g, '')
-const LOADABLE_WAGON_PREFIXES = new Set(['466', '467', '477', '487', '486'])
+const LOADABLE_WAGON_PREFIXES = new Set(['466', '467', '478', '477', '487', '486'])
 export const LOADABLE_WAGON_ERROR =
-  'Wagon non autorisé au chargement : séries acceptées 466x, 467x, 477x, 487x et 486x.'
+  'Wagon non autorisé au chargement : séries acceptées 466x, 467x, 478x, 477x, 487x et 486x.'
 export const isLoadableWagonType = raw =>
   LOADABLE_WAGON_PREFIXES.has(clean(raw).slice(0, 3))
 export const isLoadableWagon = raw => {
